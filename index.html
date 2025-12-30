@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Player de Músicas — Taiko & Visual</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- Top bar -->
+      <header class="topbar">
+        <div class="left-controls">
+          <button id="btn-add-folders" class="btn primary">
+            Adicionar pastas
+          </button>
+          <input
+            id="input-folders"
+            type="file"
+            webkitdirectory
+            multiple
+            hidden
+          />
+          <button id="btn-clear" class="btn">Limpar playlist</button>
+          <div class="repeat-group">
+            <label class="repeat-label">Repetição:</label>
+            <select id="repeat-mode">
+              <option value="none">Nenhum</option>
+              <option value="track">Faixa</option>
+              <option value="album">Álbum</option>
+              <option value="playlist">Playlist</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="center-info">
+          <div class="clock">
+            <span id="clock-time">--:--:--</span>
+            <span class="sep">•</span>
+            <span>Fim previsto:</span>
+            <span id="clock-end">--:--:--</span>
+          </div>
+        </div>
+
+        <div class="right-controls">
+          <button id="btn-help" class="btn icon" title="Ajuda">?</button>
+          <button id="btn-settings" class="btn icon" title="Configurações">
+            ⚙
+          </button>
+        </div>
+      </header>
+
+      <!-- Main layout -->
+      <main class="main">
+        <!-- Sidebar: Álbuns / Playlist -->
+        <aside class="sidebar">
+          <div class="sidebar-header">
+            <h2>Biblioteca</h2>
+          </div>
+          <div
+            id="albums-list"
+            class="albums-list"
+            aria-label="Lista de álbuns"
+          ></div>
+        </aside>
+
+        <!-- Center: split left (info) / right (visual + vinyl) -->
+        <section class="center">
+          <div class="center-split">
+            <div class="left-pane">
+              <div class="now-playing-card">
+                <div class="now-meta">
+                  <div class="now-title" id="track-title">—</div>
+                  <div class="now-album" id="track-album">—</div>
+                  <div class="now-stats" id="track-meta">
+                    BPM: — • Tom: — • Duração: —
+                  </div>
+                </div>
+
+                <div class="transport">
+                  <input id="seek" type="range" min="0" max="1000" value="0" />
+                  <div class="transport-row">
+                    <div class="time">
+                      <span id="current-time">00:00</span> /
+                      <span id="duration">00:00</span>
+                      <span class="sep">•</span>
+                      <span>Vol:</span>
+                      <input
+                        id="volume"
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value="0.14"
+                      />
+                      <span id="volume-percent" class="muted">14%</span>
+                      <span class="sep">•</span>
+                      <span>Vel:</span>
+                      <select id="playbackRate">
+                        <option value="0.75">0.75×</option>
+                        <option value="0.9">0.9×</option>
+                        <option value="1" selected>1×</option>
+                        <option value="1.25">1.25×</option>
+                        <option value="1.5">1.5×</option>
+                      </select>
+                    </div>
+                    <div class="buttons">
+                      <button id="btn-prev" class="btn">⏮</button>
+                      <button id="btn-play" class="btn primary">▶️</button>
+                      <button id="btn-next" class="btn">⏭</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="extra-controls">
+                  <label
+                    >Dificuldade Taiko:
+                    <select id="taiko-difficulty">
+                      <option value="relax">Relax</option>
+                      <option value="normal" selected>Padrão</option>
+                      <option value="hard">Difícil</option>
+                      <option value="expert">Expert</option>
+                    </select>
+                  </label>
+                  <label
+                    >Partículas:
+                    <input id="taiko-particles" type="checkbox" checked />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="right-pane">
+              <div class="visual">
+                <canvas
+                  id="spectrum"
+                  width="480"
+                  height="480"
+                  aria-label="Espectrograma"
+                ></canvas>
+
+                <!-- rotating vinyl/backdrop (capa APIC) -->
+                <div id="vinyl-back" class="vinyl-back">
+                  <img id="vinyl-img" src="" alt="" />
+                </div>
+
+                <!-- Capa central (letra + cor) -->
+                <div class="artwork-wrap">
+                  <img id="artwork" src="" alt="Capa do álbum" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Taiko full width (altura maior) -->
+          <div class="taiko full-width">
+            <div class="taiko-header">
+              <span>Taiko (Ritmo)</span>
+              <span class="sep">•</span>
+              <span>Pontuação: <b id="score">0</b></span>
+              <span class="sep">•</span>
+              <span>Combo: <b id="combo">x1</b></span>
+              <span class="sep">•</span>
+              <span>Recorde: <b id="highscore">0</b></span>
+              <span class="sep">•</span>
+              <span>Precisão: <b id="accuracy">0%</b></span>
+            </div>
+            <div class="taiko-track">
+              <canvas id="taiko-canvas" width="1200" height="240"></canvas>
+            </div>
+            <div class="taiko-legend">
+              F = azul | J = laranja. O Taiko é apenas um complemento ao player.
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Help modal -->
+    <div id="modal-help" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Ajuda & Atalhos</h3>
+          <button class="btn icon" id="help-close">✕</button>
+        </div>
+        <div class="modal-body">
+          <ul class="help-list">
+            <li>
+              <b>Adicionar pastas:</b> Pastas internas serão tratadas como
+              álbuns; arquivos diretamente na pasta raiz formam um álbum com o
+              nome da raiz.
+            </li>
+            <li>
+              <b>Espaço:</b> Play/Pausa • <b>←/→:</b> Seek ±5s •
+              <b>↑/↓:</b> Volume ±5%.
+            </li>
+            <li>
+              <b>F/J:</b> Taiko (azul/laranja). O Taiko não altera a reprodução.
+            </li>
+            <li>
+              <b>Arrastar:</b> Reorganize álbuns e faixas — arraste o cabeçalho
+              do álbum para reordenar álbuns.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings modal -->
+    <div
+      id="modal-settings"
+      class="modal hidden"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Configurações</h3>
+          <button class="btn icon" id="settings-close">✕</button>
+        </div>
+        <div class="modal-body">
+          <label class="row">
+            <span><b>Visual:</b> Intensidade do espectro</span>
+            <input
+              id="spec-intensity"
+              type="range"
+              min="0.2"
+              max="3"
+              step="0.1"
+              value="1.2"
+            />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.5/dist/jsmediatags.min.js"></script>
+    <script src="https://unpkg.com/meyda/dist/web/meyda.min.js"></script>
+
+    <!-- App script -->
+    <script src="script.js"></script>
+  </body>
+</html>
